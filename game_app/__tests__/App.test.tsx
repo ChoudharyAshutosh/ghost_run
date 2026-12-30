@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
-import { AppState } from 'react-native';
+import { AppState, Vibration } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import App from '../App';
 import {
@@ -33,10 +33,10 @@ async function open() {
   const webView = () => tree.root.findByType('WebView' as never);
   return {
     source: () => webView().props.source,
-    send: (type: string) =>
+    send: (type: string, extra?: object) =>
       act(async () =>
         webView().props.onMessage({
-          nativeEvent: { data: JSON.stringify({ type }) },
+          nativeEvent: { data: JSON.stringify({ type, ...extra }) },
         }),
       ),
     reopen: () => act(async () => onChange('active')),
@@ -62,6 +62,14 @@ test('shows an update on return, but never during a run', async () => {
   expect(app.source()).toBe(getBuiltInSource());
   await app.reopen();
   expect(app.source()).toBe(savedGameSource);
+});
+
+test('vibrates longer for a heavy hit than a light one', async () => {
+  const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  const app = await open();
+  await app.send('haptic', { kind: 'light' });
+  await app.send('haptic', { kind: 'heavy' });
+  expect(vibrate.mock.calls).toEqual([[40], [150]]);
 });
 
 test('the built-in game is a complete page', () => {

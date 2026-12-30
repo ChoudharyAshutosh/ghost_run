@@ -4,6 +4,7 @@ import {
   StatusBar,
   StyleSheet,
   useColorScheme,
+  Vibration,
   View,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,6 +16,9 @@ import {
   UPDATE_SAVED,
   USE_BUILT_IN,
 } from './src/offlineGame';
+
+/** Vibration length in ms for each kind of hit. iOS uses its own fixed length. */
+const HIT_VIBRATION_MS = { light: 40, heavy: 150 };
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -57,12 +61,18 @@ function AppContent() {
 
   const onMessage = (event: WebViewMessageEvent) => {
     let type: unknown;
+    let kind: unknown;
     try {
-      type = JSON.parse(event.nativeEvent.data).type;
+      ({ type, kind } = JSON.parse(event.nativeEvent.data));
     } catch {
       return;
     }
     switch (type) {
+      case 'haptic':
+        Vibration.vibrate(
+          kind === 'heavy' ? HIT_VIBRATION_MS.heavy : HIT_VIBRATION_MS.light,
+        );
+        break;
       case USE_BUILT_IN:
         setGame(({ loadCount }) => ({
           builtIn: true,
